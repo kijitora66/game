@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>釣りゲーム</title>
+<style>
+body {
+  margin: 0;
+  background: linear-gradient(#87CEEB, #1E90FF);
+  font-family: sans-serif;
+  text-align: center;
+}
+canvas {
+  background: #1e90ff;
+  display: block;
+  margin: 20px auto;
+  border: 3px solid #fff;
+  border-radius: 10px;
+}
+#info {
+  color: white;
+  font-size: 18px;
+}
+button {
+  padding: 10px 20px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<h1>🎣 釣りゲーム</h1>
+<div id="info">スペースキーで釣る！</div>
+<canvas id="game" width="400" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let hookY = 0;
+let isDropping = false;
+let fishes = [];
+let score = 0;
+
+class Fish {
+  constructor() {
+    this.x = Math.random() * 350;
+    this.y = Math.random() * 300 + 100;
+    this.size = 20 + Math.random() * 20;
+    this.speed = 1 + Math.random() * 2;
+  }
+
+  update() {
+    this.x += this.speed;
+    if (this.x > canvas.width) this.x = -this.size;
+  }
+
+  draw() {
+    ctx.fillStyle = "orange";
+    ctx.beginPath();
+    ctx.ellipse(this.x, this.y, this.size, this.size/2, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function spawnFish() {
+  fishes.push(new Fish());
+}
+
+setInterval(spawnFish, 2000);
+
+function update() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // 水面
+  ctx.fillStyle = "#1e90ff";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // 針
+  ctx.strokeStyle = "black";
+  ctx.beginPath();
+  ctx.moveTo(canvas.width/2, 0);
+  ctx.lineTo(canvas.width/2, hookY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(canvas.width/2, hookY, 5, 0, Math.PI*2);
+  ctx.fillStyle = "black";
+  ctx.fill();
+
+  // 魚
+  fishes.forEach((fish, index) => {
+    fish.update();
+    fish.draw();
+
+    // 当たり判定
+    if (
+      Math.abs(fish.x - canvas.width/2) < fish.size &&
+      Math.abs(fish.y - hookY) < fish.size
+    ) {
+      fishes.splice(index, 1);
+      score++;
+      document.getElementById("info").textContent = "スコア: " + score;
+      hookY = 0;
+      isDropping = false;
+    }
+  });
+
+  // 針の動き
+  if (isDropping) {
+    hookY += 5;
+    if (hookY > canvas.height) {
+      hookY = 0;
+      isDropping = false;
+    }
+  }
+
+  requestAnimationFrame(update);
+}
+
+// 操作
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !isDropping) {
+    isDropping = true;
+  }
+});
+
+update();
+</script>
+</body>
+</html>
